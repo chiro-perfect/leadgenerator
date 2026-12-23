@@ -1,13 +1,15 @@
+import os
+
 import streamlit as st
 import pandas as pd
 from duckduckgo_search import DDGS
 import stripe
 
 # --- CONFIGURATION STRIPE ---
-stripe.api_key = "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"
+stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
 
 def verifier_paiement_stripe(checkout_id):
-    if not checkout_id or not checkout_id.startswith("cs_"):
+    if not stripe.api_key or not checkout_id or not checkout_id.startswith("cs_"):
         return False
     try:
         session = stripe.checkout.Session.retrieve(checkout_id)
@@ -17,6 +19,9 @@ def verifier_paiement_stripe(checkout_id):
 
 # Configuration
 st.set_page_config(page_title="LeadHunter Pro", page_icon="🟢", layout="wide")
+
+if not stripe.api_key:
+    st.warning("La vérification des paiements est indisponible. Configurez STRIPE_SECRET_KEY dans l'environnement.")
 
 # --- DESIGN DU SITE ---
 st.markdown("""
@@ -60,7 +65,7 @@ with st.sidebar:
     if 'premium_active' not in st.session_state:
         st.session_state.premium_active = False
 
-    user_code = st.text_input("Activation Premium", type="password", placeholder="cs_live_...")
+    user_code = st.text_input("Activation Premium", type="password", placeholder="cs_live_...", disabled=not stripe.api_key)
     if user_code:
         if verifier_paiement_stripe(user_code):
             st.session_state.premium_active = True
